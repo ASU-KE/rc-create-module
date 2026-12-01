@@ -4,7 +4,7 @@
 
 ## Quick start (on Sol or Phoenix)
 
-> The `createmodule` module is installed by handoff 03 (see `PLAN.md`). Until then, the legacy `/packages/modulefiles/apps/template/create_module.py` is the deployed version.
+> The module is visible to members of `grp_rcadmins` and the `software` user only. As `software`, `createmodule` is also on PATH via `~/.local/bin`, so no `module load` is needed.
 
 ```sh
 module load createmodule
@@ -62,8 +62,8 @@ uv run ruff check && uv run ruff format --check
 uv run createmodule --help
 ```
 
-Or use `just` (`just --list`). CI runs ruff, pytest (including `luac -p` on the golden modulefiles), a Python 3.6 compile check of the legacy scripts, and shellcheck on `handoffs/`.
+Or use `just` (`just --list`). CI runs ruff, pytest (including `luac -p` on the golden modulefiles), a Python 3.6 compile check of `scripts/fix_blame.py`, and shellcheck on `handoffs/`.
 
 The template is `src/createmodule/templates/module.lua.j2` (Jinja2, `StrictUndefined`). Use `--template FILE` to try a different one.
 
-`create_module.py`, `module.tmpl` and `config.json` at the repo root are the legacy Python 3.6 version. The live `/packages/modulefiles/apps/template` checkout still runs them, and they will be removed when that checkout is retired.
+Version 1 (`create_module.py` + `module.tmpl`, run from a git checkout at `/packages/modulefiles/apps/template`) was retired in December 2026. It is in the git history up to tag `v2.0.0`.
