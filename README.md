@@ -62,6 +62,8 @@ uv run ruff check && uv run ruff format --check
 uv run createmodule --help
 ```
 
+Or use `just` (`just --list`). CI runs ruff, pytest (including `luac -p` on the golden modulefiles), a Python 3.6 compile check of the legacy scripts, and shellcheck on `handoffs/`.
+
 The template is `src/createmodule/templates/module.lua.j2` (Jinja2, `StrictUndefined`). Use `--template FILE` to try a different one.
 
 `create_module.py`, `module.tmpl` and `config.json` at the repo root are the legacy Python 3.6 version. The live `/packages/modulefiles/apps/template` checkout still runs them, and they will be removed when that checkout is retired.

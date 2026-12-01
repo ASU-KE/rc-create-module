@@ -21,6 +21,8 @@ uv run ruff check && uv run ruff format --check
 uv run createmodule -n foo -v 1 -d "Foo." -a acchapm1 --stdout --yes
 ```
 
+The `justfile` wraps these (`just test`, `just lint`, `just update-golden`, `just render-example`), plus `just stage-handoffs`, which rsyncs `handoffs/` to the Sol transfer dir. CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.11–3.13 with `luac -p` on the golden files (`tests/test_lua_syntax.py`, skipped locally without luac), `py_compile` of the two legacy scripts in a Python 3.6 container, and shellcheck on `handoffs/*.sh`.
+
 Ruff excludes the two legacy 3.6 scripts.
 
 ## Architecture
@@ -37,6 +39,8 @@ Ruff excludes the two legacy 3.6 scripts.
 ## `/packages` belongs to `software`
 
 **Everything under `/packages` on Sol and Phoenix is changed only by Alan, as `software`.** Never write there. Stage a dry-run-by-default handoff script in `/scratch/acchapm1/transfer/createmodule/`, give the command to run, and track it in PLAN.md's handoffs table. Dry runs may run as `acchapm1`, but must not write under `/packages` (use a temp clone and `GIT_OPTIONAL_LOCKS=0`).
+
+Handoff scripts live in `handoffs/NN-slug.sh`. Each one is a dry run unless given `--apply`, refuses `--apply` unless run as `software`, is idempotent, and backs up or archives before removing anything. Handoff 03's dry run is a full trial install into a temp dir. Set `REF=<branch>` to test an unmerged branch before the tag exists.
 
 ## Testing on Sol
 
