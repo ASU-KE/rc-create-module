@@ -1,7 +1,7 @@
 # PLAN: createmodule fixes, improvements, and team tooling
 
 Repo: `github.com/ASU-KE/rc-create-module` (local clone: `template/`, current Sol checkout: `/packages/modulefiles/apps/template`)
-Status: **agreed 2026-12-01**. Phases 0–5 and 7 merged (#6–#10). On Sol, createmodule 2.0.0 is installed and the legacy checkout and oldtemplate are removed (handoffs 01–05). Handoff 06 (restrict + software symlink) in review. Remaining: Phoenix rollout, then Phase 6.
+Status: **agreed 2026-12-01**. Phases 0–5 and 7 merged (#6–#11); on Sol, handoffs 01–06 are done. Phase 6 in review (skill + plugin here, `render_modulefile` in acchapdev/sol-mcp#3, sol skill pointer in asudocs). Remaining: Phoenix rollout.
 
 ## Goals
 
@@ -112,16 +112,16 @@ All of the above are implemented except `--from-existing`, which is deferred. Al
 
 Principle: **one renderer.** The skill and the MCP tool both call `createmodule --stdout --json`, so neither holds its own copy of the template.
 
-- [ ] **`create-module` skill** at `skills/create-module/SKILL.md` in this repo, written in the agent-neutral `SKILL.md` format (frontmatter `name` + `description`, no Claude-only tool names in required steps). It:
+- [x] **`create-module` skill** at `skills/create-module/SKILL.md` in this repo, written in the agent-neutral `SKILL.md` format (frontmatter `name` + `description`, no Claude-only tool names in required steps). It:
   - gathers name, version, URL, description, deps, aliases, and usage notes from the build session
   - resolves dependency module names with `module spider` (via sol-mcp or ssh)
   - renders through the CLI: `ssh <cluster> 'module load createmodule && createmodule … --stdout --json --check'`
-  - stages the result in `/scratch/<user>/transfer/<name>/` and gives the user the `cp` command to run as `software`
-- [ ] **Distribution:**
-  - Claude Code: `.claude-plugin/marketplace.json` in this repo, so `/plugin marketplace add ASU-KE/rc-create-module`
-  - opencode: document a symlink into opencode's skills dir (**verify** the current opencode skills path and whether it also reads `~/.claude/skills`)
-  - `just install-skill` that symlinks it for both, for anyone with a clone
-- [ ] **sol-mcp `render_modulefile` tool** in `acchapdev/sol-mcp` (stays there and goes public): arguments mirror the CLI flags. It runs `createmodule --json --check` and writes only under `$SCRATCH`. Add a fixture-based test
+  - stages the result in `/scratch/<user>/transfer/<name>/` and gives the user a no-clobber `install -m 644` command to run as `software`
+- [x] **Distribution:**
+  - Claude Code: `.claude-plugin/{marketplace,plugin}.json` (marketplace `asu-rc`, plugin `rc-create-module`, `"source": "./"`). `/plugin marketplace add ASU-KE/rc-create-module`, then `/plugin install rc-create-module@asu-rc`. `claude plugin validate .` passes
+  - opencode: verified against opencode.ai/docs/skills. It reads `~/.config/opencode/skills/<id>/SKILL.md`, and also `~/.claude/skills` and `.claude/skills`
+  - `just install-skill [opencode|claude]` symlinks it, for anyone with a clone
+- [x] **sol-mcp `render_modulefile` tool** in `acchapdev/sol-mcp` (stays there and goes public): arguments mirror the CLI flags. It runs `createmodule --json --check` and writes only under `$SCRATCH`. Offline argv/fencing/quoting tests, and tested over MCP on Sol from the dev deploy. PR acchapdev/sol-mcp#3; `just deploy` after merge
 - [ ] Update the `sol` skill in `asurcdocs` to point to `create-module` for modulefile work
 
 ## Phase 7: Tests, CI, rollout
@@ -134,7 +134,7 @@ Principle: **one renderer.** The skill and the MCP tool both call `createmodule 
 - [x] **Handoff 04** (`handoffs/04-retire-template-checkout.sh`): retire the `/packages/modulefiles/apps/template` checkout (after 03 is verified and the team is told to use `module load createmodule`). Archive it to a tarball, then remove it. It refuses until a `createmodule` modulefile exists. Afterwards, a follow-up PR deletes the legacy root files. **Done on Sol**, and the legacy root files are deleted in the handoff 06 PR
 - [x] **Handoff 05** (`handoffs/05-remove-oldtemplate.sh`): remove `oldtemplate/` from `/packages/modulefiles/apps` (tarball backup first) on both clusters. **Done on Sol**
 - [x] Announce to the team: Slack message drafted 2026-12-01 (Alan sends it)
-- [ ] **Handoff 06** (`handoffs/06-restrict-and-link.sh`): write `createmodule/.modulerc.lua` so only `grp_rcadmins` members and the `software` user can see or load the module (`hide` + `forbid` with `notGroupA`/`notUserA`, checked with the cluster's Lmod, including a simulated outsider), and link `~software/.local/bin/createmodule` to the installed version. Handoff 03 runs it after every future install
+- [x] **Handoff 06** (`handoffs/06-restrict-and-link.sh`): write `createmodule/.modulerc.lua` so only `grp_rcadmins` members and the `software` user can see or load the module (`hide` + `forbid` with `notGroupA`/`notUserA`, checked with the cluster's Lmod, including a simulated outsider), and link `~software/.local/bin/createmodule` to the installed version. Handoff 03 runs it after every future install. **Done on Sol**
 
 ## Handoffs to `software`
 
@@ -145,7 +145,7 @@ Principle: **one renderer.** The skill and the MCP tool both call `createmodule 
 | 03 | Install `createmodule/2.0.0` module | Sol, Phoenix | v2.0.0 tagged, uv module on Phoenix | done on Sol 2026-12-01 |
 | 04 | Retire `/packages/modulefiles/apps/template` checkout | Sol, Phoenix | 03 verified, team notified | done on Sol 2026-12-01 |
 | 05 | Remove `oldtemplate/` modulefiles | Sol, Phoenix | none (can be done any time) | done on Sol 2026-12-01 |
-| 06 | Restrict module to grp_rcadmins + software, and link ~software/.local/bin/createmodule | Sol, Phoenix | 03 | pending |
+| 06 | Restrict module to grp_rcadmins + software, and link ~software/.local/bin/createmodule | Sol, Phoenix | 03 | done on Sol 2026-12-01 |
 
 ## Suggested order
 

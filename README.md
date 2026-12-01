@@ -42,6 +42,15 @@ By default the module prints nothing on load. A load message appears only if you
 
 **Path detection:** `createmodule` looks in the prefix for `bin`, `lib`, `lib64`, `include`, `share/man`, `man`, `share/info` and `*/pkgconfig`, and only adds the variables for directories that exist. If the prefix doesn't exist yet, it falls back to `bin`, `lib` and `include` and warns you.
 
+## Agent skill (Claude Code and opencode)
+
+The `create-module` skill (`skills/create-module/SKILL.md`) lets an agent write modulefiles in this format. It gathers the metadata, checks dependencies with `module spider`, renders with `createmodule --check`, stages the file in your scratch, and gives you the copy command to run as `software`. It never writes `/packages`.
+
+- **Claude Code:** `/plugin marketplace add ASU-KE/rc-create-module`, then `/plugin install rc-create-module@asu-rc`
+- **opencode** (or Claude Code without the plugin): clone this repo, then `just install-skill` (opencode) or `just install-skill claude`. Either links `skills/create-module` into your skills directory, and `git pull` keeps it current
+
+With the [sol MCP server](https://github.com/acchapdev/sol-mcp) connected, the skill uses its `render_modulefile` tool. Otherwise it runs `createmodule` over ssh.
+
 ## Configuration
 
 Settings are layered, lowest precedence first:

@@ -1,0 +1,12 @@
+{
+  "name": "asu-rc",
+  "description": "ASU Research Computing admin tools for Claude Code",
+  "owner": { "name": "ASU Research Computing", "url": "https://github.com/ASU-KE" },
+  "plugins": [
+    {
+      "name": "rc-create-module",
+      "source": "./",
+      "description": "create-module skill: Lmod modulefiles for /packages/apps on Sol and Phoenix via createmodule"
+    }
+  ]
+}

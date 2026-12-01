@@ -28,3 +28,16 @@ render-example:
 # Copy handoff scripts to the Sol transfer dir, for Alan to run as software
 stage-handoffs:
   rsync -av --chmod=F755 handoffs/ {{sol_stage}}
+
+# Symlink the create-module skill for opencode (default) or Claude Code without the plugin
+install-skill target="opencode":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  case "{{target}}" in
+    opencode) dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills" ;;
+    claude)   dir="$HOME/.claude/skills" ;;
+    *) echo "target must be opencode or claude" >&2; exit 2 ;;
+  esac
+  mkdir -p "$dir"
+  ln -sfn "{{justfile_directory()}}/skills/create-module" "$dir/create-module"
+  echo "linked $dir/create-module -> {{justfile_directory()}}/skills/create-module"
