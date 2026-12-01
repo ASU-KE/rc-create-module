@@ -1,0 +1,98 @@
+-------------------------------------------------------------------------------
+-- BLAME: {{ m.author }} <{{ m.email }}>
+-- BUILD_DATE: {{ m.date }}
+-- BUILD_PATH: {{ m.build_path }}
+-- GENERATED_BY: createmodule {{ m.tool_version }}
+-------------------------------------------------------------------------------
+
+local app_path     = {{ m.app_path | lua }}
+local _name        = {{ m.name | lua }}
+local _version     = {{ m.version | lua }}
+local _description = [===[
+
+{{ m.description | wrap }}
+{% if m.url %}
+
+  For more information, visit:
+  {{ m.url }}
+{% endif %}
+]===]
+
+help(string.format([===[
+
+  Name: %s
+  Version: %s
+  ## Description ##
+  %s
+]===], _name, _version, _description))
+
+whatis("Name: " .. _name)
+whatis("Version: " .. _version)
+whatis({{ ("Description: " ~ (m.description | first_sentence)) | lua }})
+{% if m.url %}
+whatis({{ ("URL: " ~ m.url) | lua }})
+{% endif %}
+{% if m.family %}
+
+family({{ m.family | lua }})
+{% endif %}
+{% for c in m.conflicts %}
+{% if loop.first %}
+
+{% endif %}
+conflict({{ c | lua }})
+{% endfor %}
+{% for dep in m.loads %}
+{% if loop.first %}
+
+-- Dependencies
+{% endif %}
+depends_on({{ dep | lua }})
+{% endfor %}
+{% if m.home_var or m.setenv %}
+
+-- Program specific environment variables
+{% endif %}
+{% if m.home_var %}
+setenv({{ (m.env_name ~ "_HOME") | lua }}, app_path)
+setenv({{ (m.env_name ~ "_VERSION") | lua }}, _version)
+{% endif %}
+{% for var, value in m.setenv %}
+setenv({{ var | lua }}, {{ value | lua }})
+{% endfor %}
+{% for var, sub in m.prepends %}
+{% if loop.first %}
+
+-- Paths
+{% endif %}
+prepend_path({{ var | lua }}, pathJoin(app_path, {{ sub | lua }}))
+{% endfor %}
+{% for alias, command in m.aliases %}
+{% if loop.first %}
+
+-- Aliases
+{% endif %}
+set_alias({{ alias | lua }}, {{ command | lua }})
+{% endfor %}
+{% if m.banner %}
+
+-- Usage notes shown on load
+if (mode() == "load") then
+  LmodMessage([===[
+===============================================================================
+Loaded: {{ m.name }} {{ m.version }}
+{% if m.message %}
+
+{{ m.message | wrap }}
+{% endif %}
+{% if m.aliases %}
+
+  Aliases:
+{% for alias, command in m.aliases %}
+    {{ alias }} = {{ command }}
+{% endfor %}
+{% endif %}
+===============================================================================
+]===])
+end
+{% endif %}

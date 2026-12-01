@@ -4,43 +4,49 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`create_module.py` creates Lmod Lua modulefiles for applications installed by hand on ASU's Sol and Phoenix HPC clusters. It fills in `module.tmpl` and writes `<output_dir>/<name>/<version>.lua`. RC admins share it, so changes affect the whole team. `PLAN.md` holds the agreed roadmap (fixes, uv restructure, Claude/opencode skill, sol-mcp tool) and a decisions log. Check it before starting work.
+`createmodule` creates Lmod Lua modulefiles for software installed by hand on ASU's Sol and Phoenix HPC clusters. RC admins share it, so changes affect the whole team. `PLAN.md` holds the agreed roadmap, the handoffs table, and a decisions log. Check it before starting work.
 
-## Deployment and the `/packages` rule
+There are two generations in the repo:
+- **`src/createmodule/`**: the current version, a uv project (Python ≥ 3.11, Jinja2). It installs as the `createmodule` command and is deployed as an Lmod module.
+- **`create_module.py`, `module.tmpl`, `config.json` at the root**: the legacy version. The live checkout at `/packages/modulefiles/apps/template` still runs it on Sol's **system Python 3.6.8**, so keep it 3.6-compatible (no dataclasses, walrus, `capture_output`, or `from __future__ import annotations`). It is deleted when handoff 04 retires that checkout. `scripts/fix_blame.py` is also 3.6-compatible, because `software` runs it with `/usr/bin/python3`.
 
-The live copy is a git checkout at `/packages/modulefiles/apps/template` on Sol (Phoenix has the same layout), and `config.json` points at that path. **Everything under `/packages` is owned by the `software` user and changed only by Alan, as `software`.** Never write there. For any change that has to land there, stage a dry-run-by-default handoff script in `/scratch/acchapm1/transfer/createmodule/` and give the command to run. Handoffs are tracked in `PLAN.md`.
-
-## Running
-
-There is no build, lint config, or test suite yet (Phase 7 of the plan adds them). Use uv rather than calling `python` directly, and pass `-o` to a scratch directory:
+## Commands
 
 ```sh
-uv run create_module.py -n NAME -v VERSION -d "description" -u URL -a USERNAME -o /tmp/modtest
+uv sync
+uv run pytest                          # all tests
+uv run pytest tests/test_cli.py -k force   # one test
+uv run pytest --update-golden          # rewrite tests/golden/*.lua after an intended template change, then review the diff
+uv run ruff check && uv run ruff format --check
+uv run createmodule -n foo -v 1 -d "Foo." -a acchapm1 --stdout --yes
 ```
 
-Any of `-n/-v/-d/-u` that you leave out is asked for interactively. After writing the file the script prompts to open it in an editor, unless you pass `-e`, which opens it right away. The username given with `-a` must exist locally (it is looked up with `pwd.getpwnam`). For local testing, override `module_template` with a relative path, because `config.json` points at the Sol path.
+Ruff excludes the two legacy 3.6 scripts.
 
-**The deployed script runs on Sol's system Python 3.6.8.** Until the uv restructure (Phase 3) ships, keep `create_module.py` 3.6-compatible: no dataclasses, walrus, `capture_output`, or `from __future__ import annotations`.
+## Architecture
 
-## How it works
+`cli.run()` builds a `ModuleSpec` (`render.py`), renders it with `templates/module.lua.j2`, optionally checks it with Lmod, then writes it. `cli.main()` handles output formats and the editor prompt.
 
-1. It reads `config.json` (key `Settings`) from the script's own directory (`realpath(__file__)`). The `output_dir`, `domain`, `module_template`, `editor`, and `privileged_users` settings act as defaults, and CLI args override `output_dir` and `domain`.
-2. It collects name, version, description, and URL, then wraps the description at 78 columns with a 2-space indent.
-3. It works out the author. If the login user is in `privileged_users` (`root`, `software`), it asks for a personal username. It then takes the author name from GECOS, which on Sol looks like `[ First Last - University Staff - … ]`.
-4. It replaces the `{{placeholder}}` strings in the template by plain string substitution, then writes `<output_dir>/<name>/<version>.lua`.
+- **`config.py`:** layered `Config`: packaged `site.json`, then `~/.config/createmodule/config.json` (XDG), then `$CREATEMODULE_CONFIG`, then CLI flags. It accepts the legacy `{"Settings": {...}}` wrapper and `module_template` key. Unknown keys raise `ConfigError`.
+- **`identity.py`:** the author is the full name from GECOS. Sol's form is `[ First Last - University Staff - … ]`. `--author` or `author_name` overrides it. Privileged users (`root`, `software`) must pass `-a/--user`.
+- **`detect.py`:** emits `prepend_path` only for subdirs that exist under the prefix. A missing prefix falls back to bin/lib/include with a warning.
+- **`render.py`:** all validation lives in `ModuleSpec.validate()`. Name and version become path components. Free text goes inside Lua `[===[ ]===]` long strings, so `]===]` is rejected. Anything in a `"..."` literal goes through the `lua` filter. Decision 5: the `LmodMessage` load banner is emitted only when `--message` or `--alias` is given (`spec.banner`).
+- **`lmod.py`:** used only when `$LMOD_CMD` is set. `check_modulefile` runs `$LMOD_CMD bash show` against a temp `MODULEPATH`. Use `show`, not `--raw show`: `--raw` only prints the file and misses Lua errors. `module_exists` uses `spider`, which exits 0 with **empty** output for a missing module, so "found" means it printed something.
+- **`--json`** returns `{ok, path, written, content, warnings, checked, config}` or `{ok: false, error}`. The planned Claude/opencode skill and the sol-mcp `render_modulefile` tool call the CLI this way (`--stdout --json --check`) rather than duplicating the template.
 
-`module.tmpl` assumes installs live in `/packages/apps/<name>/<version>` and builds in `/packages/apps/build/<name>/<version>`. It prepends `bin`, `lib`, and `include` (as `CPATH`) and prints an `LmodMessage` banner on load.
+## `/packages` belongs to `software`
 
-## Template placeholders
-
-`{{name}}`, `{{version}}`, `{{description}}`, `{{url}}`, `{{date}}`, `{{admin}}` (full name from GECOS, or `--author`), `{{email}}` (`user@domain`), `{{asurite}}` (bare username, kept so older templates that write `{{asurite}}@asu.edu` still render correctly), and `{{env_name}}` (env-var-safe name, e.g. `py-foo` → `PY_FOO`, `3dslicer` → `_3DSLICER`).
-
-Before Phase 1, `{{asurite}}` expanded to `user@domain`, which produced 71 live modulefiles on Sol with `@asu.edu@asu.edu`. Handoff 02 (`fix_blame.py`) repairs them.
+**Everything under `/packages` on Sol and Phoenix is changed only by Alan, as `software`.** Never write there. Stage a dry-run-by-default handoff script in `/scratch/acchapm1/transfer/createmodule/`, give the command to run, and track it in PLAN.md's handoffs table. Dry runs may run as `acchapm1`, but must not write under `/packages` (use a temp clone and `GIT_OPTIONAL_LOCKS=0`).
 
 ## Testing on Sol
 
-Until pytest lands, test with the real interpreter. rsync the files to `/scratch/acchapm1/transfer/createmodule/<test>/`, write a `config.json` there with `output_dir` in scratch and `editor` set to `true`, and run `/usr/bin/python3 create_module.py …`. Check the output with `MODULEPATH=<out> module --raw show name/version`. Handoff scripts' dry runs can be run as `acchapm1`. They must not write under `/packages`; use a temp clone and `GIT_OPTIONAL_LOCKS=0`.
+```sh
+rsync -a --exclude .venv --exclude .git ./ sol:/scratch/acchapm1/transfer/createmodule/<test>/src/
+ssh sol 'cd …/src && module load uv/0.13.7 && UV_CACHE_DIR=/scratch/acchapm1/.cache/uv uv run pytest -q'
+```
+
+On Sol, `--check` exercises the real Lmod. To load a generated module, use `module use <dir>` and do not pipe `module load` (a pipe runs it in a subshell).
 
 ## Git
 
-The remote is `git@github.com:ASU-KE/rc-create-module.git`. The `github.com` ssh alias uses Alan's work key (`acchapm1`). The active `gh` account may be `acchapdev`, so run gh commands as `GH_TOKEN=$(gh auth token -u acchapm1) gh …`. Alan is the only committer. Work in a `wt` worktree, and open a PR for each phase.
+The remote is `git@github.com:ASU-KE/rc-create-module.git` (public). The `github.com` ssh alias uses Alan's work key (`acchapm1`). The active `gh` account may be `acchapdev`, so run gh commands as `GH_TOKEN=$(gh auth token -u acchapm1) gh …`. Alan is the only committer. Work in a `wt` worktree, and open a PR for each phase.
