@@ -1,7 +1,7 @@
 # PLAN: createmodule fixes, improvements, and team tooling
 
 Repo: `github.com/ASU-KE/rc-create-module` (local clone: `template/`, current Sol checkout: `/packages/modulefiles/apps/template`)
-Status: **agreed 2026-12-01**. Phases 0–2 merged and deployed on Sol (#6–#8, handoffs 01–02). Phases 3–5 in review; next is Phase 7 (CI, handoff 03 install), then Phase 6.
+Status: **agreed 2026-12-01**. Phases 0–5 merged (#6–#9), handoffs 01–02 done on Sol. Phase 7 in review; then handoffs 03–05, then Phase 6.
 
 ## Goals
 
@@ -127,12 +127,12 @@ Principle: **one renderer.** The skill and the MCP tool both call `createmodule 
 ## Phase 7: Tests, CI, rollout
 
 - [x] pytest (landed with Phases 3–5): golden-file renders (with/without banner, aliases, deps), GECOS parsing, name validation, config layering, `--detect` on a temp tree, `fix_blame` dry run and apply
-- [ ] GitHub Actions on the ASU-KE repo: `ruff check`, `ruff format --check`, `pytest`, and `luac -p` on rendered output
-- [ ] `justfile`: `test`, `lint`, `render-example`, `stage-handoffs`, `install-skill`
-- [ ] Tag `v2.0.0`
-- [ ] **Handoff 03:** install `createmodule/2.0.0` on Sol, then on Phoenix
-- [ ] **Handoff 04:** retire the `/packages/modulefiles/apps/template` checkout (after 03 is verified and the team is told to use `module load createmodule`). Archive it to a tarball, then remove it
-- [ ] **Handoff 05:** remove `oldtemplate/` from `/packages/modulefiles/apps` (tarball backup first) on both clusters
+- [x] GitHub Actions (`.github/workflows/ci.yml`): ruff + pytest on Python 3.11–3.13 with `luac -p` on the golden files, `py_compile` of the legacy scripts on Python 3.6, and `shellcheck` on `handoffs/`
+- [x] `justfile`: `test`, `lint`, `fmt`, `update-golden`, `render-example`, `stage-handoffs` (`install-skill` comes with Phase 6)
+- [ ] Tag `v2.0.0` on main after this PR merges (handoff 03 installs from the tag)
+- [ ] **Handoff 03** (`handoffs/03-install-createmodule.sh --user ASURITE`): `uv tool install` from the tag into `/packages/apps/createmodule/2.0.0` (bin, tools venv, and uv-managed Python 3.12, about 108 MB), then writes its own modulefile with `--check`. The dry run is a full trial install in a temp dir. Sol, then Phoenix (`UV_MODULE=...` if the name differs)
+- [ ] **Handoff 04** (`handoffs/04-retire-template-checkout.sh`): retire the `/packages/modulefiles/apps/template` checkout (after 03 is verified and the team is told to use `module load createmodule`). Archive it to a tarball, then remove it. It refuses until a `createmodule` modulefile exists. Afterwards, a follow-up PR deletes the legacy root files
+- [ ] **Handoff 05** (`handoffs/05-remove-oldtemplate.sh`): remove `oldtemplate/` from `/packages/modulefiles/apps` (tarball backup first) on both clusters
 - [ ] Announce to the team with a short usage note in the RC admin docs
 
 ## Handoffs to `software`
