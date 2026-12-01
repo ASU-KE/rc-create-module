@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
--- BLAME: {{admin}} <{{asurite}}@asu.edu>
+-- BLAME: {{admin}} <{{email}}>
 -- BUILD_DATE: {{date}}
 -- BUILD_PATH: /packages/apps/build/{{name}}/{{version}}
 -------------------------------------------------------------------------------
@@ -35,11 +35,11 @@ help(_help)
 -- load("dependency_module")
 
 -- Set program specific environment variables
--- setenv("{{name}}_HOME", app_path)
--- setenv("{{name}}_VERSION", _version)
+-- setenv("{{env_name}}_HOME", app_path)
+-- setenv("{{env_name}}_VERSION", _version)
 
 -- Set program specific path-dependent environment variables
--- prepend_path("{{name}}_PATH", pathJoin(app_path, "toolbox"))
+-- prepend_path("{{env_name}}_PATH", pathJoin(app_path, "toolbox"))
 
 -- Set generic path, library, and include environment variables
 prepend_path("PATH",            pathJoin(app_path, "bin"))
@@ -52,7 +52,7 @@ prepend_path("CPATH",         pathJoin(app_path, "include"))
 -- prepend_path("INFOPATH",   pathJoin(app_path, "share/info"))
 
 -- Example source_sh
--- source_sh("bash", "/packages/apps/{{name}}/{{version}}}/script.sh")
+-- source_sh("bash", "/packages/apps/{{name}}/{{version}}/script.sh")
 
 -- Provide module-specific functions if any
 -- This is optional and can be removed if not required

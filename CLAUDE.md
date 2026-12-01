@@ -31,12 +31,15 @@ Any of `-n/-v/-d/-u` that you leave out is asked for interactively. After writin
 
 `module.tmpl` assumes installs live in `/packages/apps/<name>/<version>` and builds in `/packages/apps/build/<name>/<version>`. It prepends `bin`, `lib`, and `include` (as `CPATH`) and prints an `LmodMessage` banner on load.
 
-## Known bugs (Phase 1 of PLAN.md fixes these)
+## Template placeholders
 
-- `{{asurite}}` is expanded to `user@domain`, and the template appends `@asu.edu` again. This has already produced about 63 live modulefiles with `@asu.edu@asu.edu`.
-- The author name is `full_name.split()[1]`, which yields the first name only because Sol's GECOS starts with `[`. The decision is to use the full name.
-- `{{version}}}` (an extra brace) in the commented-out `source_sh` example.
-- No overwrite protection, and no validation of name or version, both of which become path components.
+`{{name}}`, `{{version}}`, `{{description}}`, `{{url}}`, `{{date}}`, `{{admin}}` (full name from GECOS, or `--author`), `{{email}}` (`user@domain`), `{{asurite}}` (bare username, kept so older templates that write `{{asurite}}@asu.edu` still render correctly), and `{{env_name}}` (env-var-safe name, e.g. `py-foo` → `PY_FOO`, `3dslicer` → `_3DSLICER`).
+
+Before Phase 1, `{{asurite}}` expanded to `user@domain`, which produced about 63 live modulefiles with `@asu.edu@asu.edu`. Handoff 02 (`fix_blame.py`) repairs them.
+
+## Testing on Sol
+
+Until pytest lands, test with the real interpreter. rsync the files to `/scratch/acchapm1/transfer/createmodule/<test>/`, write a `config.json` there with `output_dir` in scratch and `editor` set to `true`, and run `/usr/bin/python3 create_module.py …`. Check the output with `MODULEPATH=<out> module --raw show name/version`. Handoff scripts' dry runs can be run as `acchapm1`. They must not write under `/packages`; use a temp clone and `GIT_OPTIONAL_LOCKS=0`.
 
 ## Git
 
