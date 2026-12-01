@@ -1,6 +1,6 @@
 [project]
 name = "createmodule"
-version = "2.0.0.dev0"
+version = "2.0.0"
 description = "Create Lmod Lua modulefiles for manually installed software on ASU's Sol and Phoenix clusters"
 readme = "README.md"
 license = "MIT"
