@@ -34,7 +34,11 @@ Ruff excludes `scripts/fix_blame.py`.
 - **`detect.py`:** emits `prepend_path` only for subdirs that exist under the prefix. A missing prefix falls back to bin/lib/include with a warning.
 - **`render.py`:** all validation lives in `ModuleSpec.validate()`. Name and version become path components. Free text goes inside Lua `[===[ ]===]` long strings, so `]===]` is rejected. Anything in a `"..."` literal goes through the `lua` filter. Decision 5: the `LmodMessage` load banner is emitted only when `--message` or `--alias` is given (`spec.banner`).
 - **`lmod.py`:** used only when `$LMOD_CMD` is set. `check_modulefile` runs `$LMOD_CMD bash show` against a temp `MODULEPATH`. Use `show`, not `--raw show`: `--raw` only prints the file and misses Lua errors. `module_exists` uses `spider`, which exits 0 with **empty** output for a missing module, so "found" means it printed something.
-- **`--json`** returns `{ok, path, written, content, warnings, checked, config}` or `{ok: false, error}`. The planned Claude/opencode skill and the sol-mcp `render_modulefile` tool call the CLI this way (`--stdout --json --check`) rather than duplicating the template.
+- **`--json`** returns `{ok, path, written, content, warnings, checked, config}` or `{ok: false, error}`. The `create-module` skill and the sol-mcp `render_modulefile` tool call the CLI this way (`--stdout --json --check`) rather than duplicating the template.
+
+## Agent skill and plugin
+
+`skills/create-module/SKILL.md` is agent-neutral: it names tools for both Claude Code (`mcp__sol__…`) and opencode (`sol_…`), with an ssh fallback. The repo is also a Claude Code plugin marketplace: `.claude-plugin/marketplace.json` (marketplace `asu-rc`) lists this repo root (`"source": "./"`) as plugin `rc-create-module`, whose `plugin.json` has a version to keep in step with `pyproject.toml`. Check with `claude plugin validate .`. Its two warnings (CLAUDE.md isn't plugin context, and there's no icon) are expected. opencode users link the skill with `just install-skill`. When changing CLI flags, update the skill's option table too.
 
 ## `/packages` belongs to `software`
 

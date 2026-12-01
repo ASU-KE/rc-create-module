@@ -1,0 +1,9 @@
+{
+  "name": "rc-create-module",
+  "description": "ASU Research Computing: write Lmod modulefiles for hand-installed software on Sol and Phoenix with the site createmodule tool (create-module skill).",
+  "version": "2.0.0",
+  "author": { "name": "ASU Research Computing" },
+  "homepage": "https://github.com/ASU-KE/rc-create-module",
+  "repository": "https://github.com/ASU-KE/rc-create-module",
+  "license": "MIT"
+}
