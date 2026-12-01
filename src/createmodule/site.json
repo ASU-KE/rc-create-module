@@ -1,0 +1,8 @@
+{
+  "output_dir": "/packages/modulefiles/apps",
+  "apps_root": "/packages/apps",
+  "build_root": "/packages/apps/build",
+  "domain": "asu.edu",
+  "editor": "vim",
+  "privileged_users": ["root", "software"]
+}
