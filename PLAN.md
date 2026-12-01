@@ -1,7 +1,7 @@
 # PLAN: createmodule fixes, improvements, and team tooling
 
 Repo: `github.com/ASU-KE/rc-create-module` (local clone: `template/`, current Sol checkout: `/packages/modulefiles/apps/template`)
-Status: **agreed 2026-12-01**. Phase 0 merged (#6); Phase 1 in review; handoff 01 pending.
+Status: **agreed 2026-12-01**. Phases 0–1 merged and deployed on Sol (#6, #7, handoff 01). Phase 2 in review; handoff 02 pending.
 
 ## Goals
 
@@ -27,7 +27,7 @@ Handoffs are tracked in the [Handoffs](#handoffs-to-software) table below.
 | Sol's deployed copy is a git checkout that matches local `main`, including the uncommitted `config.json` change | md5 comparison over ssh |
 | Sol `/usr/bin/python3` is 3.6.8 (Rocky 8.10). `uv/0.12.5`, `uv/0.13.7` and `pixi/latest` modules exist | ssh sol |
 | Phoenix uses the same `/packages/modulefiles/apps` layout as Sol. Alan is installing uv and pixi there and will keep module names the same as on Sol where possible | Alan |
-| 434 `.lua` files in `apps/`, 268 with a `-- BLAME:` header. At least **63** have `@asu.edu@asu.edu` (51 acchapm1, 12 jeburks2, maybe more) | grep on Sol |
+| 434 `.lua` files in `apps/`, 268 with a `-- BLAME:` header. **71** regular files (plus symlinks to them) have `@asu.edu@asu.edu`: 51 acchapm1, 12 jeburks2, 7 tianche5, 1 wdizon. All are on line 2, the BLAME line | grep on Sol |
 | Teammates run the script (tianche5, wdizon, jeburks2 appear in BLAME lines) | grep on Sol |
 | GECOS looks like `[ Alan Chapman - University Staff - … ]`. `split()[1]` gives "Alan" only because `[` is the first token | `getent passwd` |
 | Local branch `sol` is stale (its changes are already in `main`) | `git show sol` |
@@ -54,14 +54,14 @@ Ship these before the restructure so no more bad files get written. The fixes ru
 - [x] **Overwrite protection:** refuse if `<name>/<version>.lua` exists unless `--force`
 - [x] **Input validation:** reject `/`, `..`, and whitespace in name and version
 - [x] **Env var names:** add `{{env_name}}` (uppercase, non-alnum → `_`) so `py-foo` gets `PY_FOO_HOME`
-- [ ] **Handoff 01** (`handoffs/01-deploy-fixes.sh`): reset the checkout's origin to the plain public URL, discard the identical uncommitted `config.json`, then fast-forward to `main`. Run on Sol, and on Phoenix if it has its own checkout
+- [x] **Handoff 01** (`handoffs/01-deploy-fixes.sh`): reset the checkout's origin to the plain public URL, discard the identical uncommitted `config.json`, then fast-forward to `main`. Run on Sol, and on Phoenix if it has its own checkout
 
 ## Phase 2: Fix existing modulefiles
 
-- [ ] `scripts/fix_blame.py`: scan `/packages/modulefiles/apps/**/*.lua`, rewrite `@<domain>@<domain>` → `@<domain>` in the `BLAME` line only. Dry run by default (file list + unified diff). `--apply` preserves mode and mtime and writes a single tarball backup first
-- [ ] Claude runs the dry run as `acchapm1` (read access is enough) and shares the report
+- [x] `scripts/fix_blame.py`: scan `/packages/modulefiles/apps/**/*.lua`, rewrite `@<domain>@<domain>` → `@<domain>` in the `BLAME` line only. Dry run by default (file list + unified diff). `--apply` preserves mode and mtime and writes a single tarball backup first
+- [x] Claude runs the dry run as `acchapm1` (read access is enough) and shares the report: `/scratch/acchapm1/transfer/createmodule/handoff-02-dry-run.txt` (71 files)
 - [ ] **Handoff 02:** apply on Sol, then on Phoenix
-- [ ] Modulefiles with no BLAME header are **left alone** (decided)
+- [x] Modulefiles with no BLAME header are **left alone** (decided)
 
 ## Phase 3: Restructure as a uv project
 
@@ -139,7 +139,7 @@ Principle: **one renderer.** The skill and the MCP tool both call `createmodule 
 
 | # | What | Cluster(s) | Depends on | Status |
 |---|---|---|---|---|
-| 01 | Reset origin URL, fast-forward the template checkout to Phase 1 | Sol (+ Phoenix if present) | Phase 1 merged | pending |
+| 01 | Reset origin URL, fast-forward the template checkout to Phase 1 | Sol (+ Phoenix if present) | Phase 1 merged | done on Sol 2026-12-01 |
 | 02 | `fix_blame.py --apply` | Sol, Phoenix | Phase 2 merged, dry run reviewed | pending |
 | 03 | Install `createmodule/2.0.0` module | Sol, Phoenix | v2.0.0 tagged, uv module on Phoenix | pending |
 | 04 | Retire `/packages/modulefiles/apps/template` checkout | Sol, Phoenix | 03 verified, team notified | pending |

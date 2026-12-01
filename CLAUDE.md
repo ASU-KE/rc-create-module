@@ -35,7 +35,7 @@ Any of `-n/-v/-d/-u` that you leave out is asked for interactively. After writin
 
 `{{name}}`, `{{version}}`, `{{description}}`, `{{url}}`, `{{date}}`, `{{admin}}` (full name from GECOS, or `--author`), `{{email}}` (`user@domain`), `{{asurite}}` (bare username, kept so older templates that write `{{asurite}}@asu.edu` still render correctly), and `{{env_name}}` (env-var-safe name, e.g. `py-foo` → `PY_FOO`, `3dslicer` → `_3DSLICER`).
 
-Before Phase 1, `{{asurite}}` expanded to `user@domain`, which produced about 63 live modulefiles with `@asu.edu@asu.edu`. Handoff 02 (`fix_blame.py`) repairs them.
+Before Phase 1, `{{asurite}}` expanded to `user@domain`, which produced 71 live modulefiles on Sol with `@asu.edu@asu.edu`. Handoff 02 (`fix_blame.py`) repairs them.
 
 ## Testing on Sol
 
