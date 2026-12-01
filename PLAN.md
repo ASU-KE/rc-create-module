@@ -1,7 +1,7 @@
 # PLAN: createmodule fixes, improvements, and team tooling
 
 Repo: `github.com/ASU-KE/rc-create-module` (local clone: `template/`, current Sol checkout: `/packages/modulefiles/apps/template`)
-Status: **agreed 2026-12-01**. Phases 0–5 merged (#6–#9), handoffs 01–02 done on Sol. Phase 7 in review; then handoffs 03–05, then Phase 6.
+Status: **agreed 2026-12-01**. Phases 0–5 and 7 merged (#6–#10). On Sol, createmodule 2.0.0 is installed and the legacy checkout and oldtemplate are removed (handoffs 01–05). Handoff 06 (restrict + software symlink) in review. Remaining: Phoenix rollout, then Phase 6.
 
 ## Goals
 
@@ -129,11 +129,12 @@ Principle: **one renderer.** The skill and the MCP tool both call `createmodule 
 - [x] pytest (landed with Phases 3–5): golden-file renders (with/without banner, aliases, deps), GECOS parsing, name validation, config layering, `--detect` on a temp tree, `fix_blame` dry run and apply
 - [x] GitHub Actions (`.github/workflows/ci.yml`): ruff + pytest on Python 3.11–3.13 with `luac -p` on the golden files, `py_compile` of the legacy scripts on Python 3.6, and `shellcheck` on `handoffs/`
 - [x] `justfile`: `test`, `lint`, `fmt`, `update-golden`, `render-example`, `stage-handoffs` (`install-skill` comes with Phase 6)
-- [ ] Tag `v2.0.0` on main after this PR merges (handoff 03 installs from the tag)
-- [ ] **Handoff 03** (`handoffs/03-install-createmodule.sh --user ASURITE`): `uv tool install` from the tag into `/packages/apps/createmodule/2.0.0` (bin, tools venv, and uv-managed Python 3.12, about 108 MB), then writes its own modulefile with `--check`. The dry run is a full trial install in a temp dir. Sol, then Phoenix (`UV_MODULE=...` if the name differs)
-- [ ] **Handoff 04** (`handoffs/04-retire-template-checkout.sh`): retire the `/packages/modulefiles/apps/template` checkout (after 03 is verified and the team is told to use `module load createmodule`). Archive it to a tarball, then remove it. It refuses until a `createmodule` modulefile exists. Afterwards, a follow-up PR deletes the legacy root files
-- [ ] **Handoff 05** (`handoffs/05-remove-oldtemplate.sh`): remove `oldtemplate/` from `/packages/modulefiles/apps` (tarball backup first) on both clusters
-- [ ] Announce to the team with a short usage note in the RC admin docs
+- [x] Tag `v2.0.0` on main (`a07fe6d`). Handoff 03 installs from the tag and now checks that it exists
+- [x] **Handoff 03** (`handoffs/03-install-createmodule.sh --user ASURITE`): `uv tool install` from the tag into `/packages/apps/createmodule/2.0.0` (bin, tools venv, and uv-managed Python 3.12, about 108 MB), then writes its own modulefile with `--check`. The dry run is a full trial install in a temp dir. Sol, then Phoenix (`UV_MODULE=...` if the name differs). **Done on Sol** (98 MB of files, 343 MB on NFS by `du`)
+- [x] **Handoff 04** (`handoffs/04-retire-template-checkout.sh`): retire the `/packages/modulefiles/apps/template` checkout (after 03 is verified and the team is told to use `module load createmodule`). Archive it to a tarball, then remove it. It refuses until a `createmodule` modulefile exists. Afterwards, a follow-up PR deletes the legacy root files. **Done on Sol**, and the legacy root files are deleted in the handoff 06 PR
+- [x] **Handoff 05** (`handoffs/05-remove-oldtemplate.sh`): remove `oldtemplate/` from `/packages/modulefiles/apps` (tarball backup first) on both clusters. **Done on Sol**
+- [x] Announce to the team: Slack message drafted 2026-12-01 (Alan sends it)
+- [ ] **Handoff 06** (`handoffs/06-restrict-and-link.sh`): write `createmodule/.modulerc.lua` so only `grp_rcadmins` members and the `software` user can see or load the module (`hide` + `forbid` with `notGroupA`/`notUserA`, checked with the cluster's Lmod, including a simulated outsider), and link `~software/.local/bin/createmodule` to the installed version. Handoff 03 runs it after every future install
 
 ## Handoffs to `software`
 
@@ -141,9 +142,10 @@ Principle: **one renderer.** The skill and the MCP tool both call `createmodule 
 |---|---|---|---|---|
 | 01 | Reset origin URL, fast-forward the template checkout to Phase 1 | Sol (+ Phoenix if present) | Phase 1 merged | done on Sol 2026-12-01 |
 | 02 | `fix_blame.py --apply` | Sol, Phoenix | Phase 2 merged, dry run reviewed | done on Sol 2026-12-01 |
-| 03 | Install `createmodule/2.0.0` module | Sol, Phoenix | v2.0.0 tagged, uv module on Phoenix | pending |
-| 04 | Retire `/packages/modulefiles/apps/template` checkout | Sol, Phoenix | 03 verified, team notified | pending |
-| 05 | Remove `oldtemplate/` modulefiles | Sol, Phoenix | none (can be done any time) | pending |
+| 03 | Install `createmodule/2.0.0` module | Sol, Phoenix | v2.0.0 tagged, uv module on Phoenix | done on Sol 2026-12-01 |
+| 04 | Retire `/packages/modulefiles/apps/template` checkout | Sol, Phoenix | 03 verified, team notified | done on Sol 2026-12-01 |
+| 05 | Remove `oldtemplate/` modulefiles | Sol, Phoenix | none (can be done any time) | done on Sol 2026-12-01 |
+| 06 | Restrict module to grp_rcadmins + software, and link ~software/.local/bin/createmodule | Sol, Phoenix | 03 | pending |
 
 ## Suggested order
 
@@ -167,3 +169,5 @@ Phase 0, 1 (handoff 01), 2 (handoff 02), then 3+4+5 in one feature branch, then 
 | 7 | Backfill BLAME headers | No, leave them alone |
 | 8 | Packaging | uv project, deployed as a `createmodule` module |
 | 9 | Existing bad BLAME lines | Fix with a dry-run-first script (handoff 02) |
+| 10 | Who can use createmodule | Only `grp_rcadmins` members and the `software` user, via Lmod `hide`/`forbid` (handoff 06). No filesystem lockdown, because `software` isn't in `grp_rcadmins` |
+| 11 | createmodule for the `software` user | Symlink `~software/.local/bin/createmodule` to the installed version, not a second install |

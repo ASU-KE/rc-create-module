@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `createmodule` creates Lmod Lua modulefiles for software installed by hand on ASU's Sol and Phoenix HPC clusters. RC admins share it, so changes affect the whole team. `PLAN.md` holds the agreed roadmap, the handoffs table, and a decisions log. Check it before starting work.
 
-There are two generations in the repo:
-- **`src/createmodule/`**: the current version, a uv project (Python ≥ 3.11, Jinja2). It installs as the `createmodule` command and is deployed as an Lmod module.
-- **`create_module.py`, `module.tmpl`, `config.json` at the root**: the legacy version. The live checkout at `/packages/modulefiles/apps/template` still runs it on Sol's **system Python 3.6.8**, so keep it 3.6-compatible (no dataclasses, walrus, `capture_output`, or `from __future__ import annotations`). It is deleted when handoff 04 retires that checkout. `scripts/fix_blame.py` is also 3.6-compatible, because `software` runs it with `/usr/bin/python3`.
+The code is a uv project in `src/createmodule/` (Python ≥ 3.11, Jinja2). It installs as the `createmodule` command and is deployed as the Lmod module `createmodule/<ver>` in `/packages/apps/createmodule/<ver>` (handoff 03). The module is restricted to `grp_rcadmins` plus the `software` user by a managed `.modulerc.lua`, and `~software/.local/bin/createmodule` links to the current version (handoff 06).
+
+`scripts/fix_blame.py` is the exception: `software` runs it with Sol's **system Python 3.6.8** (`/usr/bin/python3`), so keep it 3.6-compatible (no dataclasses, walrus, `capture_output`, or `from __future__ import annotations`). Version 1 (`create_module.py` + `module.tmpl`) was removed after handoff 04 and is in git history up to `v2.0.0`.
 
 ## Commands
 
@@ -21,9 +21,9 @@ uv run ruff check && uv run ruff format --check
 uv run createmodule -n foo -v 1 -d "Foo." -a acchapm1 --stdout --yes
 ```
 
-The `justfile` wraps these (`just test`, `just lint`, `just update-golden`, `just render-example`), plus `just stage-handoffs`, which rsyncs `handoffs/` to the Sol transfer dir. CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.11–3.13 with `luac -p` on the golden files (`tests/test_lua_syntax.py`, skipped locally without luac), `py_compile` of the two legacy scripts in a Python 3.6 container, and shellcheck on `handoffs/*.sh`.
+The `justfile` wraps these (`just test`, `just lint`, `just update-golden`, `just render-example`), plus `just stage-handoffs`, which rsyncs `handoffs/` to the Sol transfer dir. CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.11–3.13 with `luac -p` on the golden files (`tests/test_lua_syntax.py`, skipped locally without luac), `py_compile` of `scripts/fix_blame.py` in a Python 3.6 container, and shellcheck on `handoffs/*.sh`.
 
-Ruff excludes the two legacy 3.6 scripts.
+Ruff excludes `scripts/fix_blame.py`.
 
 ## Architecture
 
@@ -40,7 +40,7 @@ Ruff excludes the two legacy 3.6 scripts.
 
 **Everything under `/packages` on Sol and Phoenix is changed only by Alan, as `software`.** Never write there. Stage a dry-run-by-default handoff script in `/scratch/acchapm1/transfer/createmodule/`, give the command to run, and track it in PLAN.md's handoffs table. Dry runs may run as `acchapm1`, but must not write under `/packages` (use a temp clone and `GIT_OPTIONAL_LOCKS=0`).
 
-Handoff scripts live in `handoffs/NN-slug.sh`. Each one is a dry run unless given `--apply`, refuses `--apply` unless run as `software`, is idempotent, and backs up or archives before removing anything. Handoff 03's dry run is a full trial install into a temp dir. Set `REF=<branch>` to test an unmerged branch before the tag exists.
+Handoff scripts live in `handoffs/NN-slug.sh`. Each one is a dry run unless given `--apply`, refuses `--apply` unless run as `software`, is idempotent, and backs up or archives before removing anything. Handoff 03's dry run is a full trial install into a temp dir. Set `REF=<branch>` to test an unmerged branch before the tag exists. Handoff 03 checks that the ref exists and, after `--apply`, runs handoff 06 from the same directory. When releasing a new version: bump `pyproject.toml`, merge, `git tag -a vX.Y.Z` and push the tag, then stage and run handoff 03 with `VERSION=X.Y.Z`. Lmod rc keys are version-specific: Lmod 9.4 uses `notGroupA`/`notUserA` (not `notUserGroups`), and handoff 06 checks the rules with the cluster's Lmod before writing.
 
 ## Testing on Sol
 

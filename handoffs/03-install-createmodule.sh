@@ -14,6 +14,8 @@
 #   $PREFIX/tools/             uv tool venv
 #   $PREFIX/python/            uv-managed CPython (self-contained, no system python)
 # then writes $MODULEFILES/createmodule/$VERSION.lua by running the new createmodule.
+# After --apply it runs handoff 06 (if staged alongside) to write the group-restriction
+# .modulerc.lua and point ~software/.local/bin/createmodule at this version.
 # It refuses if either already exists. Rollback: rm -rf "$PREFIX" "$MODFILE".
 #
 # Overridable via env: VERSION, REF, UV_MODULE, PYTHON, APPS_ROOT, MODULEFILES.
@@ -57,6 +59,10 @@ say "source:     $REPO @ $REF"
 say "prefix:     $PREFIX"
 say "modulefile: $MODFILE"
 say "uv module:  $UV_MODULE, python $PYTHON"
+
+# Fail early, with a clear message, if the tag or branch hasn't been pushed.
+git ls-remote --exit-code "$REPO" "refs/tags/$REF" "refs/heads/$REF" >/dev/null 2>&1 \
+  || die "$REF not found in $REPO (tag it and push: git tag -a $REF && git push origin $REF)"
 
 if ((APPLY)); then
   [[ ! -e "$PREFIX" ]] || die "$PREFIX already exists"
@@ -111,10 +117,19 @@ if ((APPLY)); then
   say "-- verify"
   module use "$MODULEFILES" 2>/dev/null || true
   module load "createmodule/$VERSION" && createmodule --help | head -2
+  here="$(cd "$(dirname "$0")" && pwd)"
+  if [[ -f "$here/06-restrict-and-link.sh" ]]; then
+    say "-- handoff 06: restrict to grp_rcadmins, link into ~software/.local/bin"
+    VERSION="$VERSION" APPS_ROOT="$APPS_ROOT" MODULEFILES="$MODULEFILES" \
+      bash "$here/06-restrict-and-link.sh" --apply
+  else
+    say "NOTE: 06-restrict-and-link.sh not found next to this script; run it separately."
+  fi
   say "Done. Rollback if needed: rm -rf $PREFIX $MODFILE"
 else
   # Detect against the trial prefix, then show the file with the real prefix substituted.
   "$target/bin/createmodule" "${args[@]}" --prefix "$target" --stdout | sed "s#$target#$PREFIX#g"
   say "-- size of the trial install: $(du -sh "$target" | cut -f1)"
+  say "After --apply, handoff 06 runs automatically to restrict the module and update the symlink."
   say "Dry run only. Re-run as software with --apply to install."
 fi

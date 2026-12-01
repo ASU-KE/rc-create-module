@@ -25,12 +25,12 @@ jobs:
       - run: uv run pytest -v
 
   legacy-py36:
-    # The legacy script and fix_blame.py run on Sol's system Python 3.6.
+    # scripts/fix_blame.py runs on Sol's system Python 3.6.
     runs-on: ubuntu-latest
     container: python:3.6-slim
     steps:
       - uses: actions/checkout@v4
-      - run: python -m py_compile create_module.py scripts/fix_blame.py
+      - run: python -m py_compile scripts/fix_blame.py
 
   shell:
     runs-on: ubuntu-latest
