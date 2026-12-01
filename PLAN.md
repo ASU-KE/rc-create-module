@@ -1,7 +1,7 @@
 # PLAN: createmodule fixes, improvements, and team tooling
 
 Repo: `github.com/ASU-KE/rc-create-module` (local clone: `template/`, current Sol checkout: `/packages/modulefiles/apps/template`)
-Status: **agreed 2026-12-01**. Phase 0 done; next is Phase 1.
+Status: **agreed 2026-12-01**. Phase 0 merged (#6); Phase 1 in review; handoff 01 pending.
 
 ## Goals
 
@@ -48,13 +48,13 @@ Handoffs are tracked in the [Handoffs](#handoffs-to-software) table below.
 
 Ship these before the restructure so no more bad files get written. The fixes run on the current 3.6 checkout, so this phase avoids 3.7+ features.
 
-- [ ] **Double domain:** have the template use `<{{email}}>` and the script build `email = user + "@" + domain`. Stop appending the domain to `{{asurite}}`
-- [ ] **`{{version}}}`** typo in the `source_sh` example line
-- [ ] **Author = full name:** parse GECOS properly: strip `[ ]`, take the text before ` - ` (giving `Alan Chapman`), and fall back to the username. Add a `--author "Name"` override
-- [ ] **Overwrite protection:** refuse if `<name>/<version>.lua` exists unless `--force`
-- [ ] **Input validation:** reject `/`, `..`, and whitespace in name and version
-- [ ] **Env var names:** add `{{env_name}}` (uppercase, non-alnum → `_`) so `py-foo` gets `PY_FOO_HOME`
-- [ ] **Handoff 01:** `git pull` in the Sol checkout (and on Phoenix, if it has one)
+- [x] **Double domain:** have the template use `<{{email}}>` and the script build `email = user + "@" + domain`. Stop appending the domain to `{{asurite}}`
+- [x] **`{{version}}}`** typo in the `source_sh` example line
+- [x] **Author = full name:** parse GECOS properly: strip `[ ]`, take the text before ` - ` (giving `Alan Chapman`), and fall back to the username. Add a `--author "Name"` override
+- [x] **Overwrite protection:** refuse if `<name>/<version>.lua` exists unless `--force`
+- [x] **Input validation:** reject `/`, `..`, and whitespace in name and version
+- [x] **Env var names:** add `{{env_name}}` (uppercase, non-alnum → `_`) so `py-foo` gets `PY_FOO_HOME`
+- [ ] **Handoff 01** (`handoffs/01-deploy-fixes.sh`): reset the checkout's origin to the plain public URL, discard the identical uncommitted `config.json`, then fast-forward to `main`. Run on Sol, and on Phoenix if it has its own checkout
 
 ## Phase 2: Fix existing modulefiles
 
@@ -139,7 +139,7 @@ Principle: **one renderer.** The skill and the MCP tool both call `createmodule 
 
 | # | What | Cluster(s) | Depends on | Status |
 |---|---|---|---|---|
-| 01 | `git pull` Phase 1 fixes into the template checkout | Sol (+ Phoenix if present) | Phase 1 merged | pending |
+| 01 | Reset origin URL, fast-forward the template checkout to Phase 1 | Sol (+ Phoenix if present) | Phase 1 merged | pending |
 | 02 | `fix_blame.py --apply` | Sol, Phoenix | Phase 2 merged, dry run reviewed | pending |
 | 03 | Install `createmodule/2.0.0` module | Sol, Phoenix | v2.0.0 tagged, uv module on Phoenix | pending |
 | 04 | Retire `/packages/modulefiles/apps/template` checkout | Sol, Phoenix | 03 verified, team notified | pending |
